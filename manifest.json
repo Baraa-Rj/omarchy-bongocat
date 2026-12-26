@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "baraa.bongocat",
+  "name": "BongoCat",
+  "version": "1.0.0",
+  "author": "baraa",
+  "description": "BongoCat's state, mood and pomodoro in the bar",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "BongoCat",
+    "description": "BongoCat's state, mood and pomodoro; right-click pets it, middle-click shows or hides it",
+    "category": "Tools",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "tooltip": "BongoCat: click for details, right-click to pet, middle-click to show or hide",
+  "title": "BongoCat",
+  "state.awake": "Awake",
+  "state.napping": "Asleep",
+  "state.hidden": "Hidden",
+  "state.off": "Not running",
+  "row.state": "State: %1",
+  "row.mood": "Mood: %1% (%2)",
+  "mood.happy": "happy",
+  "mood.content": "content",
+  "mood.lonely": "lonely, pet me!",
+  "row.pomodoro.focus": "Pomodoro: focusing, %1 left",
+  "row.pomodoro.break": "Pomodoro: break, %1 left",
+  "row.pomodoro.off": "Pomodoro: off (Super+Alt+O to start)",
+  "hint": "Right-click: pet · Middle-click: show/hide"
+}

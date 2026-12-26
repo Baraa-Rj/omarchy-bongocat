@@ -1,0 +1,17 @@
+{
+  "tooltip": "BongoCat: انقر للتفاصيل، انقر بالزر الأيمن لتدليله، وبالزر الأوسط لإظهاره أو إخفائه",
+  "title": "BongoCat",
+  "state.awake": "مستيقظ",
+  "state.napping": "نائم",
+  "state.hidden": "مخفي",
+  "state.off": "لا يعمل",
+  "row.state": "الحالة: %1",
+  "row.mood": "المزاج: %1% (%2)",
+  "mood.happy": "سعيد",
+  "mood.content": "مرتاح",
+  "mood.lonely": "وحيد، دلّلني!",
+  "row.pomodoro.focus": "بومودورو: تركيز، باقي %1",
+  "row.pomodoro.break": "بومودورو: استراحة، باقي %1",
+  "row.pomodoro.off": "بومودورو: متوقف (Super+Alt+O للبدء)",
+  "hint": "الزر الأيمن: تدليل · الزر الأوسط: إظهار/إخفاء"
+}
