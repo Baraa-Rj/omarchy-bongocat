@@ -1,0 +1,42 @@
+#!/bin/bash
+# BongoCat says your Omarchy reminders (`omarchy reminder 15 "Pickup Jack"`)
+# when they go off, next to the usual notification. Started at login.
+# Omarchy runs each reminder as a systemd timer and keeps its message in a
+# file that is deleted when it fires, so this remembers both while waiting.
+
+dir="${XDG_RUNTIME_DIR:-/tmp}/omarchy-reminders"
+declare -A due msg
+
+while true; do
+  now=$(date +%s)
+  declare -A upcoming=()
+  while IFS=$'\t' read -r unit next; do
+    [[ $next =~ ^[0-9]+$ ]] || continue
+    next=$((next / 1000000))
+    ((next > now)) || continue
+    u=${unit%.timer}
+    upcoming[$u]=1
+    due[$u]=$next
+    [[ -f $dir/$u.message ]] && msg[$u]=$(<"$dir/$u.message")
+  done < <(systemctl --user list-timers --all --output=json 'omarchy-reminder-*.timer' 2>/dev/null |
+    jq -r '.[] | [.unit, (.next // 0 | tostring)] | @tsv' 2>/dev/null)
+
+  for u in "${!due[@]}"; do
+    [[ -n ${upcoming[$u]} ]] && continue
+    # No longer upcoming: it fired if its time came, otherwise it was cleared.
+    if ((now >= due[$u] - 15)); then
+      m=${msg[$u]}
+      if [[ -z $m ]]; then
+        mins=${u#omarchy-reminder-}
+        mins=${mins%%m-*}
+        m=$(omarchy-i18n --count "$mins" reminder.minutesUp "$mins" 2>/dev/null)
+        [[ -n $m ]] || m="$mins minutes are up!"
+      fi
+      bongocat --emote surprise >/dev/null 2>&1
+      bongocat-say "⏰ $m" >/dev/null 2>&1
+    fi
+    unset "due[$u]" "msg[$u]"
+  done
+  unset upcoming
+  sleep 5
+done

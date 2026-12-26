@@ -1,0 +1,75 @@
+#!/bin/bash
+# BongoCat reacts to a git command that just finished.
+# Usage: bongocat-git-react <exit-status> <git arguments...>
+# Called in the background by the git() wrapper in ~/.bashrc, from the
+# directory git ran in.
+
+status=$1
+shift
+
+# Find the subcommand: skip git's own options, some of which take a value.
+sub=""
+args=("$@")
+for ((i = 0; i < ${#args[@]}; i++)); do
+  case ${args[i]} in
+  -C | -c | --git-dir | --work-tree | --namespace) ((i++)) ;;
+  -*) ;;
+  *) sub=${args[i]} && rest=("${args[@]:i+1}") && break ;;
+  esac
+done
+[[ -n $sub ]] || exit 0
+
+emote() { bongocat --emote "$1" >/dev/null 2>&1; }
+tap() { bongocat --tap "$1" >/dev/null 2>&1; }
+say() { bongocat-say "$(printf '%s\n' "$@" | shuf -n 1)"; }
+
+has_conflicts() {
+  [[ -n $(git diff --name-only --diff-filter=U 2>/dev/null) ]]
+}
+
+if ((status != 0)); then
+  case $sub in
+  merge | pull | rebase | cherry-pick | revert | stash)
+    if has_conflicts; then
+      emote surprise
+      say "Uh oh, conflicts! You've got this." \
+        "Merge conflicts... deep breath, one file at a time." \
+        "Conflicts! Let's untangle them together."
+      exit 0
+    fi
+    ;;
+  esac
+  emote surprise
+  exit 0
+fi
+
+case $sub in
+commit)
+  emote cheer
+  say "Nice commit! 🎉" \
+    "Committed! Another step forward." \
+    "Saved to history. Good job!" \
+    "That's a clean commit. Proud of you." \
+    "Commit landed! Keep the streak going."
+  ;;
+push)
+  emote sparkle
+  say "Shipped! 🚀" \
+    "Pushed! Out into the world it goes." \
+    "Your code is on its way. Nice!" \
+    "Push complete. Time for a little stretch?"
+  ;;
+checkout | switch)
+  for a in "${rest[@]}"; do
+    case $a in -b | -B | -c | -C | --create | --force-create)
+      emote sparkle
+      exit 0
+      ;;
+    esac
+  done
+  tap both
+  ;;
+*)
+  tap both
+  ;;
+esac

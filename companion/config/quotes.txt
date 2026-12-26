@@ -1,0 +1,31 @@
+# One quote per line. Lines starting with # are skipped.
+# BongoCat shows a random one every hour.
+Small steps every day still add up to a long way.
+You don't have to be fast. You just have to keep going.
+Every bug you fix makes you a better engineer than you were this morning.
+The code that confuses you today will be easy for you in a month.
+Progress, not perfection.
+Rejections are just redirections. The right team is still out there.
+One more application, one more commit, one step closer.
+You already solved harder problems than this one. You'll solve this too.
+Rest is part of the work. Take a breath, then go again.
+Done is better than perfect. Ship it, then make it better.
+Stuck? Explain the problem out loud. I'm listening.
+Your future self will thank you for what you do in this hour.
+Learning feels slow from the inside and looks fast from the outside.
+Confidence comes from doing the thing, not from waiting to feel ready.
+A clear head writes better code. Drink some water.
+It's okay to not know yet. That's what learning is.
+Every expert you admire was once exactly where you are now.
+Break it into smaller pieces. Then do the first piece.
+Be proud of how far you've come, not only of where you're going.
+Today's effort is tomorrow's skill.
+Interviews are conversations, not exams. You've got this.
+You are building something real. Keep building.
+Hard days make the good ones feel even better.
+Focus on what you can do in the next hour. That's enough.
+Stand up, stretch, look away from the screen. Then crush it.
+Your pace is your pace. Don't compare your chapter 1 to someone's chapter 20.
+Curiosity is your superpower. Keep asking why.
+A failed test is just the code telling you what to do next.
+Keep going. I'm drumming for you.

@@ -1,0 +1,74 @@
+#!/bin/bash
+# BongoCat reacts to Claude Code. Run by Claude Code hooks (~/.claude/settings.json)
+# with the hook's JSON on stdin:
+#   bongocat-claude-react start    UserPromptSubmit: remember when the task began
+#   bongocat-claude-react stop     Stop: quick reply -> paw tap; 30s or more ->
+#                                  cheer + "Claude finished!" bubble
+#   bongocat-claude-react failed   StopFailure: surprise + bubble
+#   bongocat-claude-react notify   Notification: permission prompt or question
+#                                  -> surprise + "Claude needs you" bubble
+# Never fails, so it can't get in Claude's way.
+
+long_task=30 # seconds; shorter replies only get a paw tap
+
+input=$(cat)
+field() { jq -r ".$1 // empty" <<<"$input" 2>/dev/null; }
+
+state="${XDG_RUNTIME_DIR:-/tmp}/bongocat-claude"
+mkdir -p "$state"
+session=$(field session_id | tr -cd 'A-Za-z0-9_-')
+started="$state/${session:-unknown}"
+
+project=$(basename "$(field cwd)")
+where=${project:+ in $project}
+
+say() { bongocat-say "$(printf '%s\n' "$@" | shuf -n 1)" >/dev/null 2>&1; }
+emote() { bongocat --emote "$1" >/dev/null 2>&1; }
+
+duration() {
+  local s=$1
+  if ((s >= 3600)); then printf '%dh %dm' $((s / 3600)) $((s % 3600 / 60))
+  elif ((s >= 60)); then printf '%dm %ds' $((s / 60)) $((s % 60))
+  else printf '%ds' "$s"
+  fi
+}
+
+case $1 in
+start)
+  date +%s >"$started"
+  ;;
+stop)
+  if [[ -f $started ]]; then
+    took=$(($(date +%s) - $(cat "$started")))
+    rm -f "$started"
+  else
+    took=0
+  fi
+  if ((took >= long_task)); then
+    t=$(duration "$took")
+    emote cheer
+    say "Claude finished$where! ($t) ✅" \
+      "Task done$where! Took $t. Come take a look 👀" \
+      "Claude's all done$where ($t). Your turn!"
+  else
+    bongocat --tap both >/dev/null 2>&1
+  fi
+  ;;
+failed)
+  rm -f "$started"
+  emote surprise
+  say "Uh oh, Claude hit an error$where 😿" \
+    "Claude stopped with an error$where. Take a look?"
+  ;;
+notify)
+  case $(field notification_type) in
+  permission_prompt | elicitation_dialog)
+    emote surprise
+    say "Claude needs your OK$where! 👀" \
+      "Psst! Claude is waiting for you$where." \
+      "Claude has a question for you$where 🐾"
+    ;;
+  esac
+  ;;
+esac
+exit 0

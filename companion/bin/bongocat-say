@@ -1,0 +1,35 @@
+#!/bin/bash
+# Show a speech bubble coming out of BongoCat: bongocat-say "Hello!"
+# Colors follow the current Omarchy theme. Falls back to a notification
+# if the bubble can't be drawn.
+
+text="$*"
+[[ -n $text ]] || { echo 'Usage: bongocat-say "text"' >&2; exit 1; }
+
+# Where the cat's head is (tip_right, tip_bottom).
+tip_right=66 tip_bottom=56
+source "$HOME/.config/bongocat/position.sh" 2>/dev/null
+
+qml="$HOME/.config/bongocat/bubble.qml"
+colors="$HOME/.local/state/omarchy/current/theme/colors.toml"
+get() { sed -nE "s/^$1[[:space:]]*=[[:space:]]*\"(#[0-9a-fA-F]{6})\".*/\1/p" "$colors" 2>/dev/null | head -1; }
+
+# Replace a bubble that is still showing.
+pkill -f "^qs -p $qml" 2>/dev/null
+
+bongocat --emote cheer >/dev/null 2>&1
+
+if grep -qE '^mode[[:space:]]*=[[:space:]]*"light"' "$colors" 2>/dev/null; then
+  fg=$(get foreground) border=$(get foreground)
+else
+  fg=$(get bright_foreground) border=$(get cyan)
+fi
+
+BUBBLE_TEXT="$text" \
+BUBBLE_BG="$(get lighter_background)" \
+BUBBLE_FG="$fg" \
+BUBBLE_BORDER="$border" \
+BUBBLE_TIP_RIGHT="$tip_right" \
+BUBBLE_TIP_BOTTOM="$tip_bottom" \
+  setsid -f qs -p "$qml" >/dev/null 2>&1 </dev/null ||
+  notify-send -a "BongoCat" -t 15000 "🐱 BongoCat says" "$text"

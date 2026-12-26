@@ -1,0 +1,4 @@
+#!/bin/bash
+# BongoCat says a random line from ~/.config/bongocat/quotes.txt.
+quote=$(grep -vE '^\s*(#|$)' "$HOME/.config/bongocat/quotes.txt" 2>/dev/null | shuf -n 1)
+[[ -n $quote ]] && exec bongocat-say "$quote"

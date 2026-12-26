@@ -1,0 +1,22 @@
+#!/bin/bash
+# Start (or restart) the BongoCat companion overlay: petting, floating hearts,
+# z's while asleep and music notes while you type fast. Colors follow the
+# current Omarchy theme; the theme hook restarts it after a theme change.
+
+tip_right=66 tip_bottom=56
+source "$HOME/.config/bongocat/position.sh" 2>/dev/null
+
+qml="$HOME/.config/bongocat/companion.qml"
+colors="$HOME/.local/state/omarchy/current/theme/colors.toml"
+get() { sed -nE "s/^$1[[:space:]]*=[[:space:]]*\"(#[0-9a-fA-F]{6})\".*/\1/p" "$colors" 2>/dev/null | head -1; }
+
+mkdir -p "$HOME/.local/state/bongocat"
+pkill -f "^qs -p $qml" 2>/dev/null
+
+COMP_HEART="$(get accent)" \
+COMP_Z="$(get foreground)" \
+COMP_NOTE="$(get cyan)" \
+COMP_NOTE_HOT="$(get yellow)" \
+COMP_TIP_RIGHT="$tip_right" \
+COMP_TIP_BOTTOM="$tip_bottom" \
+  setsid -f qs -p "$qml" >/dev/null 2>&1 </dev/null

@@ -1,0 +1,53 @@
+#!/bin/bash
+# BongoCat reacts when a long terminal command finishes.
+# Usage: bongocat-cmd-done <exit-status> <seconds> <command line>
+# Called in the background from ~/.bashrc for commands that took 30s or more.
+
+status=$1 took=$2
+shift 2
+cmd="$*"
+
+# Interactive programs and things that run until you quit them: you were
+# already looking at them, so no announcement. (git has its own reactions.)
+skip=" vim nvim vi nano hx helix emacs less more man ssh mosh htop btop top
+  claude lazygit lazydocker yazi ranger tmux zellij watch tail journalctl
+  docker-compose git g gcm gcam gcad fzf gum "
+# Interactive only when run bare: `python3` is a prompt, `python3 train.py`
+# is a job worth announcing.
+bare_skip=" python python3 ipython node bun deno irb psql mysql sqlite3
+  redis-cli bash sh zsh fish "
+
+# Ctrl+C (130) or Ctrl+Z (148): you stopped it yourself.
+((status == 130 || status == 148)) && exit 0
+
+# The program: skip variable assignments and wrappers like sudo or time.
+prog="" args=0
+for word in $cmd; do
+  if [[ -z $prog ]]; then
+    case $word in
+    *=* | sudo | time | nohup | env | exec | command | nice | -*) continue ;;
+    *) prog=${word##*/} ;;
+    esac
+  else
+    args=$((args + 1))
+    [[ $prog == ollama && $word == run ]] && exit 0 # a chat
+  fi
+done
+[[ -n $prog && $skip != *" $prog "* ]] || exit 0
+[[ $args == 0 && $bare_skip == *" $prog "* ]] && exit 0
+
+if ((took >= 3600)); then t=$(printf '%dh %dm' $((took / 3600)) $((took % 3600 / 60)))
+elif ((took >= 60)); then t=$(printf '%dm %ds' $((took / 60)) $((took % 60)))
+else t="${took}s"
+fi
+
+short=$cmd
+((${#short} > 40)) && short="${short:0:39}…"
+
+if ((status == 0)); then
+  bongocat --emote cheer >/dev/null 2>&1
+  bongocat-say "Done: $short ($t) ✅"
+else
+  bongocat --emote surprise >/dev/null 2>&1
+  bongocat-say "Failed: $short (exit $status, $t) ❌"
+fi

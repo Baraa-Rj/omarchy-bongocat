@@ -1,0 +1,25 @@
+#!/bin/bash
+# Control BongoCat and its companion overlay.
+#   bongocat-ctl toggle             show or hide the cat (the overlay follows)
+#   bongocat-ctl pet                pet the cat
+#   bongocat-ctl mood               print its mood, 0-100
+#   bongocat-ctl focus true|false   focus mode (used by bongocat-pomodoro)
+#   bongocat-ctl zzz | notes        preview those animations
+#   bongocat-ctl remind break|water|late|lonely   preview a reminder
+qml="$HOME/.config/bongocat/companion.qml"
+case $1 in
+toggle)
+  if bongocat --status 2>/dev/null | jq -e '.hidden' >/dev/null; then
+    bongocat --show
+  else
+    bongocat --hide
+  fi
+  ;;
+pet | zzz | notes | mood | focus | remind)
+  exec qs -p "$qml" ipc call bongocat "$@"
+  ;;
+*)
+  sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
+  exit 1
+  ;;
+esac

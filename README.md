@@ -16,11 +16,7 @@ omarchy plugin add https://github.com/Baraa-Rj/omarchy-bongocat.git --enable
 
 - `bongocat` with the `--subscribe` option, on your `PATH`
 
-The rest is optional and comes from helper scripts that are not in this repo. Without them the state still shows, but petting, hiding, mood and pomodoro do nothing:
-
-- `~/.local/bin/bongocat-ctl`, called with `pet` or `toggle`
-- `~/.local/state/bongocat/mood.json`, holding `{"mood": 0-100}`
-- `$XDG_RUNTIME_DIR/bongocat-pomodoro/state`, holding `focus` or `break` and the end time in epoch seconds, such as `focus 1798320000`
+That is enough for the state. Petting, hiding, mood and pomodoro also need the scripts in [`companion/`](companion/README.md), which you install separately.
 
 English and Arabic are included; the widget follows Omarchy's language.
 

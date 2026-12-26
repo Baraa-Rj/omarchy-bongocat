@@ -1,0 +1,43 @@
+#!/bin/bash
+# Recolor BongoCat to match the current Omarchy theme.
+# Run by the theme-set hook; safe to run by hand any time.
+# Dark themes get a neon-sign look: a dark cat with a cyan outline.
+# Light themes get a light cat outlined in the theme's foreground color.
+# With --frenzy it uses the theme's hot colors instead (orange outline,
+# yellow paw pads, red impact lines); bongocat-cheer does this while you
+# type fast and runs it again without --frenzy to cool the cat down.
+
+colors="$HOME/.local/state/omarchy/current/theme/colors.toml"
+conf="$HOME/.config/bongocat/bongocat.conf"
+[[ -f $colors && -f $conf ]] || exit 0
+
+get() { sed -nE "s/^$1[[:space:]]*=[[:space:]]*\"(#[0-9a-fA-F]{6})\".*/\1/p" "$colors" | head -1; }
+
+mode=$(sed -nE 's/^mode[[:space:]]*=[[:space:]]*"([a-z]+)".*/\1/p' "$colors")
+body=$(get lighter_background)
+accent=$(get accent)
+impact=$(get yellow)
+if [[ $1 == --frenzy ]]; then
+  outline=$(get orange)
+  [[ -n $outline ]] || outline=$(get red)
+  accent=$(get yellow)
+  impact=$(get red)
+elif [[ $mode == light ]]; then
+  outline=$(get foreground)
+else
+  outline=$(get cyan)
+fi
+
+set_key() {
+  [[ -n $2 ]] || return
+  if grep -q "^$1=" "$conf"; then
+    sed -i "s|^$1=.*|$1=$2|" "$conf"
+  else
+    printf '%s=%s\n' "$1" "$2" >>"$conf"
+  fi
+}
+
+set_key cat_color "$body"
+set_key cat_outline_color "$outline"
+set_key cat_accent_color "$accent"
+set_key cat_impact_color "$impact"

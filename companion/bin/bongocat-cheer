@@ -1,0 +1,114 @@
+#!/bin/bash
+# Makes BongoCat cheer you on:
+#   - turns hot colors while you type fast (a frenzy), and cools down after
+#     about 2 calm seconds (colors from bongocat-theme-sync --frenzy)
+#   - cheers after a burst of fast typing (at most every 2 minutes)
+#   - sends a heart when you come back from a break and it wakes up
+#   - plays a random heart, sparkle or cheer every 15-30 minutes
+#   - says a motivational quote every hour in a speech bubble (bongocat-say),
+#     picked from ~/.config/bongocat/quotes.txt
+#     (if you're away and the cat is napping, the quote waits for you)
+# Waits for the cat if it isn't running, so it can start at login.
+
+quotes_file="$HOME/.config/bongocat/quotes.txt"
+quote_every=3600
+cool_down=2
+emotes=(heart sparkle cheer)
+
+next_random() { echo $((SECONDS + 900 + RANDOM % 900)); }
+
+show_quote() {
+  local quote
+  quote=$(grep -vE '^\s*(#|$)' "$quotes_file" 2>/dev/null | shuf -n 1)
+  [[ -n $quote ]] || return
+  bongocat-say "$quote"
+}
+
+# Recolor now rather than waiting for the config watcher.
+set_colors() {
+  bongocat-theme-sync "$@"
+  bongocat --reload >/dev/null 2>&1
+}
+
+due=$(next_random)
+quote_due=$((SECONDS + quote_every))
+quote_pending=false
+last_cheer=-999
+hot=false
+cool_at=0 # when to cool the cat down; 0 when nothing is scheduled
+
+# Start from the normal colors, in case an earlier run stopped mid-frenzy.
+set_colors
+
+while true; do
+  was_frenzy=false
+  was_sleeping=false
+  while :; do
+    next=$((due < quote_due ? due : quote_due))
+    ((cool_at > 0 && cool_at < next)) && next=$cool_at
+    wait=$((next - SECONDS))
+    ((wait < 1)) && wait=1
+    if IFS= read -r -t "$wait" line; then
+      frenzy=$(jq -r '.frenzy' <<<"$line" 2>/dev/null)
+      sleeping=$(jq -r '.sleeping' <<<"$line" 2>/dev/null)
+      emote=$(jq -r '.emote' <<<"$line" 2>/dev/null)
+      # An emote briefly wakes a napping cat. That isn't you coming back, so
+      # only count a wake-up that happens without an emote playing.
+      if [[ $was_sleeping == true && $sleeping == false && $emote != null ]]; then
+        sleeping=true
+      fi
+      if [[ $frenzy == true ]]; then
+        cool_at=0
+        if [[ $hot == false ]]; then
+          hot=true
+          set_colors --frenzy
+        fi
+      fi
+      if [[ $was_frenzy == true && $frenzy == false ]]; then
+        [[ $hot == true ]] && cool_at=$((SECONDS + cool_down))
+        if ((SECONDS - last_cheer >= 120)); then
+          bongocat --emote cheer >/dev/null 2>&1
+          last_cheer=$SECONDS
+        fi
+      fi
+      if [[ $was_sleeping == true && $sleeping == false ]]; then
+        if [[ $quote_pending == true ]]; then
+          quote_pending=false
+          show_quote
+        else
+          bongocat --emote heart >/dev/null 2>&1
+        fi
+      fi
+      was_frenzy=$frenzy
+      was_sleeping=$sleeping
+    elif (($? > 128)); then
+      if ((cool_at > 0 && SECONDS >= cool_at)); then
+        cool_at=0
+        hot=false
+        set_colors
+      fi
+      if ((SECONDS >= quote_due)); then
+        quote_due=$((SECONDS + quote_every))
+        if [[ $was_sleeping == true ]]; then
+          quote_pending=true
+        else
+          show_quote
+        fi
+      fi
+      if ((SECONDS >= due)); then
+        # Let a napping or night-sleeping cat sleep.
+        [[ $was_sleeping == true ]] ||
+          bongocat --emote "${emotes[RANDOM % ${#emotes[@]}]}" >/dev/null 2>&1
+        due=$(next_random)
+      fi
+    else
+      break # the cat stopped; wait for it to come back
+    fi
+  done < <(bongocat --subscribe 2>/dev/null)
+  if [[ $hot == true ]]; then
+    hot=false
+    cool_at=0
+    set_colors
+  fi
+  sleep 5
+done

@@ -1,0 +1,64 @@
+#!/bin/bash
+# Pomodoro with BongoCat: 25 minutes of focus, then a 5-minute break.
+#   bongocat-pomodoro          start one, or stop the one that's running
+#   bongocat-pomodoro status   print what's running and the time left
+# While you focus, the cat skips music notes and break reminders.
+
+focus_min=25
+break_min=5
+
+dir="${XDG_RUNTIME_DIR:-/tmp}/bongocat-pomodoro"
+pidfile="$dir/pid"
+statefile="$dir/state" # "<phase> <end-epoch>"
+mkdir -p "$dir"
+
+running() { [[ -f $pidfile ]] && kill -0 "$(cat "$pidfile")" 2>/dev/null; }
+
+cleanup() {
+  rm -f "$pidfile" "$statefile"
+  bongocat-ctl focus false >/dev/null 2>&1
+}
+
+case $1 in
+status)
+  if running && read -r phase end <"$statefile"; then
+    left=$((end - $(date +%s)))
+    ((left < 0)) && left=0
+    printf '%s %d:%02d\n' "$phase" $((left / 60)) $((left % 60))
+  else
+    echo "off"
+  fi
+  exit 0
+  ;;
+run) ;; # internal: the timer itself, started below
+*)
+  if running; then
+    kill "$(cat "$pidfile")" 2>/dev/null
+    cleanup
+    bongocat-say "Pomodoro stopped. Good effort! 🍅"
+  else
+    setsid -f "$0" run >/dev/null 2>&1 </dev/null
+  fi
+  exit 0
+  ;;
+esac
+
+# The timer.
+echo $$ >"$pidfile"
+trap 'kill $! 2>/dev/null; cleanup; exit 0' TERM INT
+
+echo "focus $(($(date +%s) + focus_min * 60))" >"$statefile"
+bongocat-ctl focus true >/dev/null 2>&1
+bongocat-say "Focus time! $focus_min minutes, let's go 🍅"
+sleep $((focus_min * 60)) &
+wait $!
+
+bongocat-ctl focus false >/dev/null 2>&1
+bongocat --emote cheer >/dev/null 2>&1
+echo "break $(($(date +%s) + break_min * 60))" >"$statefile"
+bongocat-say "Pomodoro done! 🎉 Take a $break_min-minute break ☕"
+sleep $((break_min * 60)) &
+wait $!
+
+bongocat-say "Break's over! Ready for another round? (Super+Alt+O) 🍅"
+rm -f "$pidfile" "$statefile"
